@@ -1,0 +1,17 @@
+[package]
+name = "workers-test"
+version = "0.1.0"
+edition = "2021"
+authors = ["me-it-is <188520719+me-it-is@users.noreply.github.com>"]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+worker = { version = "0.7" }
+worker-macros = { version = "0.7" }
+
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1
