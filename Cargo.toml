@@ -13,5 +13,5 @@ worker-macros = { version = "0.7" }
 
 [profile.release]
 lto = true
-strip = true
+# strip = true
 codegen-units = 1
