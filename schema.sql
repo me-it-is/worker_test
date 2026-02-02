@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS Attendance;
+DROP TABLE IF EXISTS SessionKeys;
+CREATE TABLE IF NOT EXISTS Attendance (SchoolId INTEGER , Name TEXT, TimeCheckedIn DATETIME, TimeCheckedOut DATETIME);
+CREATE TABLE IF NOT EXISTS SessionKeys (SessionId INTEGER PRIMARY KEY, AccessLevel TEXT, TimeCreated DATETIME);
+INSERT INTO Attendance (SchoolId, Name) VALUES (3378240304156, 'Dijon Mustard');
