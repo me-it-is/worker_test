@@ -8,3 +8,8 @@ command = "cargo install -q worker-build@^0.7 && worker-build --release"
 [assets]
 directory = "./dist"
 binding = "ASSETS"
+
+[[d1_databases]]
+binding = "worker_test"
+database_name = "worker-test"
+database_id = "67fc5d18-fac7-41ea-be86-6a505808158a"

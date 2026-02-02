@@ -1,5 +1,26 @@
 use worker::*;
 
+use crate::server::auth_token::AuthenticationErrors;
+
+mod auth_token;
+
 pub async fn api(req: Request, env: Env, context: Context) -> Result<Response> {
-    Response::ok("hello world")
+    let x = match auth_token::get_auth_token("admin", env).await {
+        Ok(token) => Some(token),
+        Err(err) => match err {
+            AuthenticationErrors::IncorrectPassword => None,
+            AuthenticationErrors::WorkerError(err) => return Err(err),
+        },
+    };
+
+    match x {
+        Some(token) => Response::ok(format!(
+            "Id: {}, AccessLevel: {}, TimeCreated: {}, Expiration: {}",
+            token.id().to_string(),
+            token.access_level().to_string(),
+            token.time_created().to_string(),
+            token.expiry_time().to_string()
+        )),
+        None => Response::ok("Bad password"),
+    }
 }
