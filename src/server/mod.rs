@@ -13,6 +13,10 @@ pub async fn api(req: Request, env: Env, context: Context) -> Result<Response> {
         },
     };
 
+    x.unwrap()
+        .add_to_database(&env.d1("worker_test").unwrap())
+        .await?;
+
     match x {
         Some(token) => Response::ok(format!(
             "Id: {}, AccessLevel: {}, TimeCreated: {}, Expiration: {}",
