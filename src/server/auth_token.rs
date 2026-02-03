@@ -2,6 +2,24 @@ use std::{error::Error, fmt, time::Duration};
 
 use jiff::Timestamp;
 use worker::*;
+#[derive(Clone, Debug, serde::Deserialize)]
+#[allow(nonstandard_style)]
+struct AuthTokenSQLRepresentation {
+    SessionId: i64,
+    AccessLevel: String,
+    TimeCreated: i64,
+    ExpiryTime: i64,
+}
+impl From<AuthToken> for AuthTokenSQLRepresentation {
+    fn from(token: AuthToken) -> AuthTokenSQLRepresentation {
+        AuthTokenSQLRepresentation {
+            SessionId: token.id,
+            AccessLevel: token.access_level.to_string(),
+            TimeCreated: token.time_created.as_second(),
+            ExpiryTime: token.expiry_time.as_second(),
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct AuthToken {
@@ -23,6 +41,48 @@ impl AuthToken {
     pub fn expiry_time(&self) -> Timestamp {
         self.expiry_time
     }
+
+    pub async fn add_to_database(&self, db: &D1Database) -> Result<()> {
+        query!(db,
+        format!("INSERT INTO SessionKeys (SessionId, AccessLevel, TimeCreated, ExpiryTime) Values ({}, \'{}\', {}, {})",
+        self.id,
+        self.access_level.to_string(),
+        self.time_created.as_second(),
+        self.expiry_time.as_second()))
+        .run().await?;
+
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug)]
+enum AuthTokenConversionErrs {
+    InvalidAccessLevel(String),
+    InvalidTimeStamp(i64),
+}
+impl TryFrom<AuthTokenSQLRepresentation> for AuthToken {
+    type Error = AuthTokenConversionErrs;
+    fn try_from(token: AuthTokenSQLRepresentation) -> Result<AuthToken, Self::Error> {
+        Ok(AuthToken {
+            id: token.SessionId,
+            access_level: match AccessLevel::from_str(token.AccessLevel.as_str()) {
+                Some(token) => token,
+                None => {
+                    return Err(AuthTokenConversionErrs::InvalidAccessLevel(
+                        token.AccessLevel,
+                    ))
+                }
+            },
+            time_created: match Timestamp::from_second(token.TimeCreated) {
+                Ok(val) => val,
+                Err(_) => return Err(AuthTokenConversionErrs::InvalidTimeStamp(token.TimeCreated)),
+            },
+            expiry_time: match Timestamp::from_second(token.ExpiryTime) {
+                Ok(val) => val,
+                Err(_) => return Err(AuthTokenConversionErrs::InvalidTimeStamp(token.ExpiryTime)),
+            },
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -35,6 +95,13 @@ impl AccessLevel {
         match self {
             AccessLevel::Kiosk => "Kiosk".to_owned(),
             AccessLevel::Admin => "Admin".to_owned(),
+        }
+    }
+    pub fn from_str(str: &str) -> Option<AccessLevel> {
+        match str {
+            "Kiosk" => Some(AccessLevel::Kiosk),
+            "Admin" => Some(AccessLevel::Admin),
+            _ => None,
         }
     }
 }
