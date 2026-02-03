@@ -5,7 +5,7 @@ use crate::server::auth_token::AuthenticationErrors;
 mod auth_token;
 
 pub async fn api(req: Request, env: Env, context: Context) -> Result<Response> {
-    let x = match auth_token::get_auth_token("admin", env).await {
+    let x = match auth_token::get_auth_token("admin", &env).await {
         Ok(token) => Some(token),
         Err(err) => match err {
             AuthenticationErrors::IncorrectPassword => None,
