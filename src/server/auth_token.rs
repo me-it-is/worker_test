@@ -146,19 +146,26 @@ pub async fn get_auth_token(password: &str, env: &Env) -> Result<AuthToken, Auth
             .unwrap(),
     })
 }
+#[derive(Clone, Debug, serde::Deserialize)]
+#[allow(nonstandard_style)]
+struct IdFromSQL {
+    SessionId: i64,
+}
+async fn session_id_in_use(id: i64, db: &D1Database) -> Result<bool> {
+    let query = query!(
+        &db,
+        "SELECT SessionId FROM SessionKeys WHERE SessionId = ?1",
+        &id.to_string()
+    )?;
+    let out = query.run().await?;
+    Ok(out.results::<IdFromSQL>()?.len() != 0)
+}
 
-async fn generate_session_id_not_in_use(db: &D1Database) -> Result<i64, AuthenticationErrors> {
+async fn generate_session_id_not_in_use(db: &D1Database) -> Result<i64> {
     loop {
-        let id: i64 = rand::random();
+        let id: i64 = rand::random_range(-((2 ^ 53) - 1)..((2 ^ 53) - 1));
 
-        let query = query!(
-            &db,
-            "SELECT SessionId FROM SessionKeys WHERE SessionId = ?1",
-            &id.to_string()
-        )?;
-        let out = query.run().await?;
-
-        if out.results::<i64>()?.len() == 0 {
+        if !session_id_in_use(id, db).await? {
             return Ok(id);
         }
     }
