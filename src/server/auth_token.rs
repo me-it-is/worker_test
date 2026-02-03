@@ -127,15 +127,17 @@ impl From<worker::Error> for AuthenticationErrors {
     }
 }
 
-pub async fn get_auth_token(password: &str, env: &Env) -> Result<AuthToken, AuthenticationErrors> {
+pub async fn get_auth_token(
+    password: &str,
+    db: &D1Database,
+) -> Result<AuthToken, AuthenticationErrors> {
     let access_level = match password {
         "8248" => AccessLevel::Kiosk,
         "admin" => AccessLevel::Admin,
         _ => return Err(AuthenticationErrors::IncorrectPassword),
     };
-    let db = env.d1("worker_test")?;
 
-    let id = generate_session_id_not_in_use(&db).await?;
+    let id = generate_session_id_not_in_use(db).await?;
 
     Ok(AuthToken {
         id,
