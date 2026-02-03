@@ -17,5 +17,6 @@ jiff = { version = "0.2.18", features = ["js"] }
 
 [profile.release]
 lto = true
+debug = true
 # strip = true
 codegen-units = 1
