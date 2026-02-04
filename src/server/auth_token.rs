@@ -60,6 +60,19 @@ enum AuthTokenConversionErrs {
     InvalidAccessLevel(String),
     InvalidTimeStamp(i64),
 }
+impl fmt::Display for AuthTokenConversionErrs {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            AuthTokenConversionErrs::InvalidAccessLevel(string) => {
+                write!(f, "Access level {} is not known", string)
+            }
+            &AuthTokenConversionErrs::InvalidTimeStamp(time_stamp) => {
+                write!(f, "Time stamp {} is invalid", time_stamp)
+            }
+        }
+    }
+}
+impl Error for AuthTokenConversionErrs {}
 impl TryFrom<AuthTokenSQLRepresentation> for AuthToken {
     type Error = AuthTokenConversionErrs;
     fn try_from(token: AuthTokenSQLRepresentation) -> Result<AuthToken, Self::Error> {
