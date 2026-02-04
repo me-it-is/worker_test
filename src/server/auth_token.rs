@@ -212,7 +212,7 @@ pub async fn get_auth_token(
     })
 }
 #[derive(Clone, Debug, serde::Deserialize)]
-#[allow(nonstandard_style)]
+#[allow(nonstandard_style, unused)]
 struct IdFromSQL {
     SessionId: i64,
 }

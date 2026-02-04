@@ -4,7 +4,7 @@ use crate::server::auth_token::{AuthToken, AuthenticationErrors};
 
 mod auth_token;
 
-pub async fn api(req: Request, env: Env, context: Context) -> Result<Response> {
+pub async fn api(_req: Request, env: Env, _context: Context) -> Result<Response> {
     let db = env.d1("worker_test")?;
     let x = match auth_token::get_auth_token("admin", &db).await {
         Ok(token) => Some(token),
