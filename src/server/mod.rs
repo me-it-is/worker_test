@@ -25,10 +25,10 @@ pub async fn api(_req: Request, env: Env, _context: Context) -> Result<Response>
     match x {
         Some(token) => Response::ok(format!(
             "Id: {}, AccessLevel: {}, TimeCreated: {}, Expiration: {}",
-            token.id().to_string(),
-            token.access_level().to_string(),
-            token.time_created().to_string(),
-            token.expiry_time().to_string()
+            token.id(),
+            token.access_level(),
+            token.time_created(),
+            token.expiry_time(),
         )),
         None => Response::ok("Bad password"),
     }

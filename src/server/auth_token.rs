@@ -1,4 +1,8 @@
-use std::{error::Error, fmt, time::Duration};
+use std::{
+    error::Error,
+    fmt::{self, Display},
+    time::Duration,
+};
 
 use jiff::Timestamp;
 use worker::*;
@@ -65,7 +69,7 @@ impl AuthToken {
 
         if query_out.len() > 1 {
             Err(AuthTokenFetchingErrors::MultipleTokens())
-        } else if query_out.len() == 0 {
+        } else if query_out.is_empty() {
             Ok(None)
         } else {
             Ok(Some(AuthToken::try_from(query_out[0].clone())?))
@@ -151,13 +155,15 @@ pub enum AccessLevel {
     Kiosk,
     Admin,
 }
-impl AccessLevel {
-    pub fn to_string(&self) -> String {
+impl Display for AccessLevel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            AccessLevel::Kiosk => "Kiosk".to_owned(),
-            AccessLevel::Admin => "Admin".to_owned(),
+            AccessLevel::Kiosk => write!(f, "Kiosk"),
+            AccessLevel::Admin => write!(f, "Admin"),
         }
     }
+}
+impl AccessLevel {
     pub fn from_str(str: &str) -> Option<AccessLevel> {
         match str {
             "Kiosk" => Some(AccessLevel::Kiosk),
@@ -223,7 +229,7 @@ async fn session_id_in_use(id: i64, db: &D1Database) -> Result<bool> {
         &id.to_string()
     )?;
     let out = query.run().await?;
-    Ok(out.results::<IdFromSQL>()?.len() != 0)
+    Ok(!out.results::<IdFromSQL>()?.is_empty())
 }
 
 const MAX_SAFE_INT: i64 = (2_i64.pow(53)) - 1;
