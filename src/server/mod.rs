@@ -1,6 +1,6 @@
 use worker::*;
 
-use crate::server::auth_token::AuthenticationErrors;
+use crate::server::auth_token::{AuthToken, AuthenticationErrors};
 
 mod auth_token;
 
@@ -17,6 +17,10 @@ pub async fn api(req: Request, env: Env, context: Context) -> Result<Response> {
     x.unwrap()
         .add_to_database(&env.d1("worker_test").unwrap())
         .await?;
+    let fetched_token = AuthToken::get_token_from_database(x.unwrap().id(), &db)
+        .await
+        .unwrap();
+    assert_eq!(x.unwrap(), fetched_token.unwrap());
 
     match x {
         Some(token) => Response::ok(format!(

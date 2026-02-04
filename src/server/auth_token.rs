@@ -21,7 +21,7 @@ impl From<AuthToken> for AuthTokenSQLRepresentation {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AuthToken {
     id: i64,
     access_level: AccessLevel,
@@ -117,7 +117,7 @@ impl TryFrom<AuthTokenSQLRepresentation> for AuthToken {
 }
 
 #[derive(Debug)]
-enum AuthTokenFetchingErrors {
+pub enum AuthTokenFetchingErrors {
     MultipleTokens(),
     WorkerError(worker::Error),
     TokenConversionError(AuthTokenConversionErrs),
@@ -146,7 +146,7 @@ impl From<AuthTokenConversionErrs> for AuthTokenFetchingErrors {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum AccessLevel {
     Kiosk,
     Admin,
