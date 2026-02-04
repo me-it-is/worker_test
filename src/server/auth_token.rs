@@ -203,8 +203,10 @@ pub async fn get_auth_token(
     Ok(AuthToken {
         id,
         access_level,
-        time_created: Timestamp::now(),
+        time_created: Timestamp::now().round(jiff::Unit::Second).unwrap(),
         expiry_time: Timestamp::now()
+            .round(jiff::Unit::Second)
+            .unwrap()
             .saturating_add(Duration::from_secs(30))
             .unwrap(),
     })
