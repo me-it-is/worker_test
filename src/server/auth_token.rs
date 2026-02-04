@@ -78,7 +78,7 @@ impl AuthToken {
 }
 
 #[derive(Clone, Debug)]
-enum AuthTokenConversionErrs {
+pub enum AuthTokenConversionErrs {
     InvalidAccessLevel(String),
     InvalidTimeStamp(i64),
 }
