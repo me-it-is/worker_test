@@ -53,6 +53,24 @@ impl AuthToken {
 
         Ok(())
     }
+    pub async fn get_token_from_database(
+        id: i64,
+        db: &D1Database,
+    ) -> Result<Option<AuthToken>, AuthTokenFetchingErrors> {
+        let query_out: Vec<AuthTokenSQLRepresentation> =
+            query!(db, "SELECT * FROM SessionKeys WHERE SessionId=?1", id)?
+                .run()
+                .await?
+                .results()?;
+
+        if query_out.len() > 1 {
+            Err(AuthTokenFetchingErrors::MultipleTokens())
+        } else if query_out.len() == 0 {
+            Ok(None)
+        } else {
+            Ok(Some(AuthToken::try_from(query_out[0].clone())?))
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -98,6 +116,36 @@ impl TryFrom<AuthTokenSQLRepresentation> for AuthToken {
     }
 }
 
+#[derive(Debug)]
+enum AuthTokenFetchingErrors {
+    MultipleTokens(),
+    WorkerError(worker::Error),
+    TokenConversionError(AuthTokenConversionErrs),
+}
+impl fmt::Display for AuthTokenFetchingErrors {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            AuthTokenFetchingErrors::MultipleTokens() => {
+                write!(f, "Multiple session tokens with the same id",)
+            }
+            AuthTokenFetchingErrors::TokenConversionError(err) => err.fmt(f),
+            AuthTokenFetchingErrors::WorkerError(err) => err.fmt(f),
+        }
+    }
+}
+impl Error for AuthenticationErrors {}
+
+impl From<worker::Error> for AuthTokenFetchingErrors {
+    fn from(err: worker::Error) -> AuthTokenFetchingErrors {
+        AuthTokenFetchingErrors::WorkerError(err)
+    }
+}
+impl From<AuthTokenConversionErrs> for AuthTokenFetchingErrors {
+    fn from(err: AuthTokenConversionErrs) -> AuthTokenFetchingErrors {
+        AuthTokenFetchingErrors::TokenConversionError(err)
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub enum AccessLevel {
     Kiosk,
@@ -132,7 +180,7 @@ impl fmt::Display for AuthenticationErrors {
         }
     }
 }
-impl Error for AuthenticationErrors {}
+impl Error for AuthTokenFetchingErrors {}
 
 impl From<worker::Error> for AuthenticationErrors {
     fn from(err: worker::Error) -> AuthenticationErrors {
