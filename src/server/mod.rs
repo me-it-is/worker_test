@@ -13,7 +13,7 @@ struct ExpectedPasswordFormat {
 
 #[derive(Clone, Debug)]
 enum PasswordFormatErrors {
-    DoesntContain,
+    DoesntContainPassword,
     ToManyParameters,
     BadEncoding,
 }
@@ -27,16 +27,16 @@ impl TryFrom<Option<&str>> for ExpectedPasswordFormat {
     fn try_from(value: Option<&str>) -> std::result::Result<Self, Self::Error> {
         let value = match value {
             Some(value) => value,
-            None => return Err(PasswordFormatErrors::DoesntContain),
+            None => return Err(PasswordFormatErrors::DoesntContainPassword),
         };
-        if value.contains("&") {
+        if value.contains('&') {
             return Err(PasswordFormatErrors::ToManyParameters);
         }
         match value.split_once('=') {
-            None => return Err(PasswordFormatErrors::DoesntContain),
+            None => return Err(PasswordFormatErrors::DoesntContainPassword),
             Some(param) => {
                 if param.0 != "password" {
-                    return Err(PasswordFormatErrors::DoesntContain);
+                    return Err(PasswordFormatErrors::DoesntContainPassword);
                 }
                 return Ok(ExpectedPasswordFormat {
                     password: urlencoding::decode(param.1)?.to_string(),
@@ -48,7 +48,7 @@ impl TryFrom<Option<&str>> for ExpectedPasswordFormat {
 impl Display for PasswordFormatErrors {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         return match self {
-            PasswordFormatErrors::DoesntContain => write!(f, "No password provided"),
+            PasswordFormatErrors::DoesntContainPassword => write!(f, "No password provided"),
             PasswordFormatErrors::ToManyParameters => write!(f, "Too many parameters"),
             PasswordFormatErrors::BadEncoding => write!(f, "Invalid password encoding"),
         };
