@@ -1,4 +1,4 @@
-use std::string::FromUtf8Error;
+use std::{error::Error, fmt::Display, string::FromUtf8Error};
 
 use worker::*;
 
@@ -45,6 +45,16 @@ impl TryFrom<Option<&str>> for ExpectedPasswordFormat {
         };
     }
 }
+impl Display for PasswordFormatErrors {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        return match self {
+            PasswordFormatErrors::DoesntContain => write!(f, "No password provided"),
+            PasswordFormatErrors::ToManyParameters => write!(f, "Too many parameters"),
+            PasswordFormatErrors::BadEncoding => write!(f, "Invalid password encoding"),
+        };
+    }
+}
+impl Error for PasswordFormatErrors {}
 
 pub async fn api(req: Request, env: Env, _context: Context) -> Result<Response> {
     let db = env.d1("worker_test")?;
