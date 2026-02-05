@@ -19,12 +19,12 @@ struct AuthTokenSQLRepresentation {
 }
 impl From<AuthToken> for AuthTokenSQLRepresentation {
     fn from(token: AuthToken) -> AuthTokenSQLRepresentation {
-        AuthTokenSQLRepresentation {
+        return AuthTokenSQLRepresentation {
             SessionId: token.id,
             AccessLevel: token.access_level.to_string(),
             TimeCreated: token.time_created.as_second(),
             ExpiryTime: token.expiry_time.as_second(),
-        }
+        };
     }
 }
 
@@ -37,16 +37,16 @@ pub struct AuthToken {
 }
 impl AuthToken {
     pub fn id(&self) -> i64 {
-        self.id
+        return self.id;
     }
     pub fn access_level(&self) -> AccessLevel {
-        self.access_level
+        return self.access_level;
     }
     pub fn time_created(&self) -> Timestamp {
-        self.time_created
+        return self.time_created;
     }
     pub fn expiry_time(&self) -> Timestamp {
-        self.expiry_time
+        return self.expiry_time;
     }
 
     pub async fn add_to_database(&self, db: &D1Database) -> Result<()> {
@@ -58,7 +58,7 @@ impl AuthToken {
         self.expiry_time.as_second()))
         .run().await?;
 
-        Ok(())
+        return Ok(());
     }
     pub async fn get_token_from_database(
         id: i64,
@@ -71,12 +71,11 @@ impl AuthToken {
                 .results()?;
 
         if query_out.len() > 1 {
-            Err(AuthTokenFetchingErrors::MultipleTokens)
+            return Err(AuthTokenFetchingErrors::MultipleTokens);
         } else if query_out.is_empty() {
-            Ok(None)
-        } else {
-            Ok(Some(AuthToken::try_from(query_out[0].clone())?))
+            return Ok(None);
         }
+        return Ok(Some(AuthToken::try_from(query_out[0].clone())?));
     }
 }
 
@@ -89,10 +88,10 @@ impl fmt::Display for AuthTokenConversionErrs {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AuthTokenConversionErrs::InvalidAccessLevel(string) => {
-                write!(f, "Access level {string} is not known")
+                return write!(f, "Access level {string} is not known");
             }
             &AuthTokenConversionErrs::InvalidTimeStamp(time_stamp) => {
-                write!(f, "Time stamp {time_stamp} is invalid")
+                return write!(f, "Time stamp {time_stamp} is invalid");
             }
         }
     }
@@ -101,7 +100,7 @@ impl Error for AuthTokenConversionErrs {}
 impl TryFrom<AuthTokenSQLRepresentation> for AuthToken {
     type Error = AuthTokenConversionErrs;
     fn try_from(token: AuthTokenSQLRepresentation) -> Result<AuthToken, Self::Error> {
-        Ok(AuthToken {
+        return Ok(AuthToken {
             id: token.SessionId,
             access_level: match AccessLevel::from_str(token.AccessLevel.as_str()) {
                 Some(token) => token,
@@ -119,7 +118,7 @@ impl TryFrom<AuthTokenSQLRepresentation> for AuthToken {
                 Ok(val) => val,
                 Err(_) => return Err(AuthTokenConversionErrs::InvalidTimeStamp(token.ExpiryTime)),
             },
-        })
+        });
     }
 }
 
@@ -131,25 +130,25 @@ pub enum AuthTokenFetchingErrors {
 }
 impl fmt::Display for AuthTokenFetchingErrors {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
+        return match self {
             AuthTokenFetchingErrors::MultipleTokens => {
                 write!(f, "Multiple session tokens with the same id",)
             }
             AuthTokenFetchingErrors::TokenConversionError(err) => err.fmt(f),
             AuthTokenFetchingErrors::WorkerError(err) => err.fmt(f),
-        }
+        };
     }
 }
 impl Error for AuthenticationErrors {}
 
 impl From<worker::Error> for AuthTokenFetchingErrors {
     fn from(err: worker::Error) -> AuthTokenFetchingErrors {
-        AuthTokenFetchingErrors::WorkerError(err)
+        return AuthTokenFetchingErrors::WorkerError(err);
     }
 }
 impl From<AuthTokenConversionErrs> for AuthTokenFetchingErrors {
     fn from(err: AuthTokenConversionErrs) -> AuthTokenFetchingErrors {
-        AuthTokenFetchingErrors::TokenConversionError(err)
+        return AuthTokenFetchingErrors::TokenConversionError(err);
     }
 }
 
@@ -160,19 +159,19 @@ pub enum AccessLevel {
 }
 impl Display for AccessLevel {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
+        return match self {
             AccessLevel::Kiosk => write!(f, "Kiosk"),
             AccessLevel::Admin => write!(f, "Admin"),
-        }
+        };
     }
 }
 impl AccessLevel {
     pub fn from_str(str: &str) -> Option<AccessLevel> {
-        match str {
+        return match str {
             "Kiosk" => Some(AccessLevel::Kiosk),
             "Admin" => Some(AccessLevel::Admin),
             _ => None,
-        }
+        };
     }
 }
 
@@ -183,17 +182,17 @@ pub enum AuthenticationErrors {
 }
 impl fmt::Display for AuthenticationErrors {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
+        return match self {
             AuthenticationErrors::IncorrectPassword => write!(f, "Incorrect password entered",),
             AuthenticationErrors::WorkerError(err) => err.fmt(f),
-        }
+        };
     }
 }
 impl Error for AuthTokenFetchingErrors {}
 
 impl From<worker::Error> for AuthenticationErrors {
     fn from(err: worker::Error) -> AuthenticationErrors {
-        AuthenticationErrors::WorkerError(err)
+        return AuthenticationErrors::WorkerError(err);
     }
 }
 
@@ -209,7 +208,7 @@ pub async fn get_auth_token(
 
     let id = generate_session_id_not_in_use(db).await?;
 
-    Ok(AuthToken {
+    return Ok(AuthToken {
         id,
         access_level,
         time_created: Timestamp::now().round(jiff::Unit::Second).unwrap(),
@@ -218,7 +217,7 @@ pub async fn get_auth_token(
             .unwrap()
             .saturating_add(Duration::from_secs(30))
             .unwrap(),
-    })
+    });
 }
 #[derive(Clone, Debug, serde::Deserialize)]
 #[expect(
@@ -237,7 +236,7 @@ async fn session_id_in_use(id: i64, db: &D1Database) -> Result<bool> {
         &id.to_string()
     )?;
     let out = query.run().await?;
-    Ok(!out.results::<IdFromSQL>()?.is_empty())
+    return Ok(!out.results::<IdFromSQL>()?.is_empty());
 }
 
 const MAX_SAFE_INT: i64 = (2_i64.pow(53)) - 1;

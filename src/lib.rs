@@ -29,9 +29,14 @@
     clippy::same_name_method,
     clippy::self_named_module_files,
     clippy::shadow_unrelated,
-    clippy::suspicious_xor_used_as_pow
+    clippy::suspicious_xor_used_as_pow,
+    clippy::implicit_return
 )]
-#![allow(clippy::wildcard_imports, reason = "I like them better")]
+#![allow(
+    clippy::wildcard_imports,
+    clippy::needless_return,
+    reason = "I like them better"
+)]
 
 use worker::*;
 

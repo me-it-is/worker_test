@@ -22,7 +22,7 @@ pub async fn api(_req: Request, env: Env, _context: Context) -> Result<Response>
         .unwrap();
     assert_eq!(x.unwrap(), fetched_token.unwrap());
 
-    match x {
+    return match x {
         Some(token) => Response::ok(format!(
             "Id: {}, AccessLevel: {}, TimeCreated: {}, Expiration: {}",
             token.id(),
@@ -31,5 +31,5 @@ pub async fn api(_req: Request, env: Env, _context: Context) -> Result<Response>
             token.expiry_time(),
         )),
         None => Response::ok("Bad password"),
-    }
+    };
 }
