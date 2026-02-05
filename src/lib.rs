@@ -31,6 +31,8 @@
     clippy::shadow_unrelated,
     clippy::suspicious_xor_used_as_pow
 )]
+#![allow(clippy::wildcard_imports, reason = "I like them better")]
+
 use worker::*;
 
 mod server;
