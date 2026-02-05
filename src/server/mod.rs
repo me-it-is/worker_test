@@ -1,35 +1,76 @@
+use std::string::FromUtf8Error;
+
 use worker::*;
 
 use crate::server::auth_token::{AuthToken, AuthenticationErrors};
 
 mod auth_token;
 
-pub async fn api(_req: Request, env: Env, _context: Context) -> Result<Response> {
+#[derive(Clone, Debug, serde::Deserialize)]
+struct ExpectedPasswordFormat {
+    password: String,
+}
+
+#[derive(Clone, Debug)]
+enum PasswordFormatErrors {
+    DoesntContain,
+    ToManyParameters,
+    BadEncoding,
+}
+impl From<FromUtf8Error> for PasswordFormatErrors {
+    fn from(_value: FromUtf8Error) -> Self {
+        return PasswordFormatErrors::BadEncoding;
+    }
+}
+impl TryFrom<Option<&str>> for ExpectedPasswordFormat {
+    type Error = PasswordFormatErrors;
+    fn try_from(value: Option<&str>) -> std::result::Result<Self, Self::Error> {
+        let value = match value {
+            Some(value) => value,
+            None => return Err(PasswordFormatErrors::DoesntContain),
+        };
+        if value.contains("&") {
+            return Err(PasswordFormatErrors::ToManyParameters);
+        }
+        match value.split_once('=') {
+            None => return Err(PasswordFormatErrors::DoesntContain),
+            Some(param) => {
+                if param.0 != "password" {
+                    return Err(PasswordFormatErrors::DoesntContain);
+                }
+                return Ok(ExpectedPasswordFormat {
+                    password: urlencoding::decode(param.1)?.to_string(),
+                });
+            }
+        };
+    }
+}
+
+pub async fn api(req: Request, env: Env, _context: Context) -> Result<Response> {
     let db = env.d1("worker_test")?;
-    let x = match auth_token::get_auth_token("admin", &db).await {
-        Ok(token) => Some(token),
+    let password: ExpectedPasswordFormat = req.url()?.query().try_into().unwrap();
+
+    console_log!("{:?}", password);
+
+    let x = match auth_token::get_auth_token(&password.password, &db).await {
+        Ok(token) => token,
         Err(err) => match err {
-            AuthenticationErrors::IncorrectPassword => None,
+            AuthenticationErrors::IncorrectPassword => return Response::ok(err.to_string()),
             AuthenticationErrors::WorkerError(err) => return Err(err),
         },
     };
 
-    x.unwrap()
-        .add_to_database(&env.d1("worker_test").unwrap())
-        .await?;
-    let fetched_token = AuthToken::get_token_from_database(x.unwrap().id(), &db)
+    x.add_to_database(&env.d1("worker_test").unwrap()).await?;
+    let fetched_token = AuthToken::get_token_from_database(x.id(), &db)
         .await
         .unwrap();
-    assert_eq!(x.unwrap(), fetched_token.unwrap());
+    assert_eq!(x, fetched_token.unwrap());
 
-    return match x {
-        Some(token) => Response::ok(format!(
-            "Id: {}, AccessLevel: {}, TimeCreated: {}, Expiration: {}",
-            token.id(),
-            token.access_level(),
-            token.time_created(),
-            token.expiry_time(),
-        )),
-        None => Response::ok("Bad password"),
-    };
+    return Response::ok(format!(
+        "Id: {}, AccessLevel: {}, TimeCreated: {}, Expiration: {}",
+        x.id(),
+        x.access_level(),
+        x.time_created(),
+        x.expiry_time(),
+    ));
 }
