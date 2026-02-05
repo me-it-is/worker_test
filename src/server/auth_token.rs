@@ -7,7 +7,10 @@ use std::{
 use jiff::Timestamp;
 use worker::*;
 #[derive(Clone, Debug, serde::Deserialize)]
-#[allow(nonstandard_style)]
+#[expect(
+    nonstandard_style,
+    reason = "The names must match the names of the columns in the SQL database"
+)]
 struct AuthTokenSQLRepresentation {
     SessionId: i64,
     AccessLevel: String,
@@ -68,7 +71,7 @@ impl AuthToken {
                 .results()?;
 
         if query_out.len() > 1 {
-            Err(AuthTokenFetchingErrors::MultipleTokens())
+            Err(AuthTokenFetchingErrors::MultipleTokens)
         } else if query_out.is_empty() {
             Ok(None)
         } else {
@@ -86,10 +89,10 @@ impl fmt::Display for AuthTokenConversionErrs {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AuthTokenConversionErrs::InvalidAccessLevel(string) => {
-                write!(f, "Access level {} is not known", string)
+                write!(f, "Access level {string} is not known")
             }
             &AuthTokenConversionErrs::InvalidTimeStamp(time_stamp) => {
-                write!(f, "Time stamp {} is invalid", time_stamp)
+                write!(f, "Time stamp {time_stamp} is invalid")
             }
         }
     }
@@ -122,14 +125,14 @@ impl TryFrom<AuthTokenSQLRepresentation> for AuthToken {
 
 #[derive(Debug)]
 pub enum AuthTokenFetchingErrors {
-    MultipleTokens(),
+    MultipleTokens,
     WorkerError(worker::Error),
     TokenConversionError(AuthTokenConversionErrs),
 }
 impl fmt::Display for AuthTokenFetchingErrors {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            AuthTokenFetchingErrors::MultipleTokens() => {
+            AuthTokenFetchingErrors::MultipleTokens => {
                 write!(f, "Multiple session tokens with the same id",)
             }
             AuthTokenFetchingErrors::TokenConversionError(err) => err.fmt(f),
@@ -218,7 +221,12 @@ pub async fn get_auth_token(
     })
 }
 #[derive(Clone, Debug, serde::Deserialize)]
-#[allow(nonstandard_style, unused)]
+#[expect(
+    nonstandard_style,
+    unused,
+    reason = "The name must match the SQL database.
+    It is unused because we dont care about the data we deserialize from the db just if it exists"
+)]
 struct IdFromSQL {
     SessionId: i64,
 }
