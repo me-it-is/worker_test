@@ -245,7 +245,6 @@ const MIN_SAFE_INT: i64 = -((2_i64.pow(53)) - 1);
 async fn generate_session_id_not_in_use(db: &D1Database) -> Result<i64> {
     loop {
         let id: i64 = rand::random_range(MIN_SAFE_INT..MAX_SAFE_INT);
-        console_log!("in loop");
 
         if !session_id_in_use(id, db).await? {
             return Ok(id);
