@@ -2,7 +2,7 @@ use std::{error::Error, fmt::Display, string::FromUtf8Error};
 
 use worker::*;
 
-use crate::server::auth_token::AuthToken;
+use crate::server::auth_token::{AuthToken, AuthTokenSQLRepresentation};
 
 mod auth_token;
 
@@ -62,29 +62,23 @@ impl From<PasswordFormatErrors> for Result<worker::Response, worker::Error> {
 }
 
 pub async fn api(req: Request, env: Env, _context: Context) -> Result<Response> {
+    return match req.url()?.path() {
+        "/api/getAuthToken" => create_auth_token(req, env).await,
+        _ => Ok(Response::error("endpoint not found", 404).expect("404 is in the 400-599 range")),
+    };
+}
+
+async fn create_auth_token(req: Request, env: Env) -> Result<Response> {
     let db = env.d1("worker_test")?;
     let password: ExpectedPasswordFormat = match req.url()?.query().try_into() {
         Ok(password) => password,
         Err(err) => return err.into(),
     };
 
-    let x = match auth_token::get_auth_token(&password.password, &db).await {
+    let token = match auth_token::get_auth_token(&password.password, &db).await {
         Ok(token) => token,
         Err(err) => return err.into(),
     };
 
-    x.add_to_database(&env.d1("worker_test").unwrap()).await?;
-    let fetched_token = match AuthToken::get_token_from_database(x.id(), &db).await {
-        Ok(token) => token,
-        Err(err) => return err.into(),
-    };
-    assert_eq!(x, fetched_token.unwrap());
-
-    return Response::ok(format!(
-        "Id: {}, AccessLevel: {}, TimeCreated: {}, Expiration: {}",
-        x.id(),
-        x.access_level(),
-        x.time_created(),
-        x.expiry_time(),
-    ));
+    return Response::from_json::<AuthTokenSQLRepresentation>(&token.into());
 }

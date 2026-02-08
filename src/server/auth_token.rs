@@ -6,12 +6,12 @@ use std::{
 
 use jiff::Timestamp;
 use worker::*;
-#[derive(Clone, Debug, serde::Deserialize)]
+#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 #[expect(
     nonstandard_style,
     reason = "The names must match the names of the columns in the SQL database"
 )]
-struct AuthTokenSQLRepresentation {
+pub struct AuthTokenSQLRepresentation {
     SessionId: i64,
     AccessLevel: String,
     TimeCreated: i64,
