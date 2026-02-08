@@ -236,7 +236,7 @@ impl From<AuthenticationErrors> for Result<worker::Response, worker::Error> {
             AuthenticationErrors::WorkerError(err) => return Err(err),
             AuthenticationErrors::IncorrectPassword => {
                 return Ok(
-                    Response::error(value.to_string(), 500).expect("500 is in the 400-599 range")
+                    Response::error(value.to_string(), 401).expect("500 is in the 400-599 range")
                 )
             }
         }
