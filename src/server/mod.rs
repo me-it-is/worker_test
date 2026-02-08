@@ -72,8 +72,6 @@ pub async fn api(req: Request, env: Env, _context: Context) -> Result<Response> 
         Err(err) => return err.into(),
     };
 
-    console_log!("{:?}", password);
-
     let x = match auth_token::get_auth_token(&password.password, &db).await {
         Ok(token) => token,
         Err(err) => return err.into(),
