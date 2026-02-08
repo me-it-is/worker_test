@@ -49,6 +49,25 @@ impl AuthToken {
         return self.expiry_time;
     }
 
+    pub async fn verify(&self, db: &D1Database) -> Result<bool, AuthTokenFetchingErrors> {
+        if self.time_created < Timestamp::now() || self.expiry_time > Timestamp::now() {
+            let token_from_db = AuthToken::get_token_from_database(self.id, db).await?;
+            let token_from_db = match token_from_db {
+                Some(token) => token,
+                // The token has already been deleated from the database
+                None => return Ok(false),
+            };
+            if &token_from_db != self {
+                // A new token with the same id has been created sense this token has expired
+                return Ok(false);
+            }
+
+            query!(db, "DELETE FROM SessionKeys WHERE id=?1", self.id)?;
+            return Ok(false);
+        }
+        return Ok(true);
+    }
+
     pub async fn add_to_database(&self, db: &D1Database) -> Result<()> {
         query!(db,
         format!("INSERT INTO SessionKeys (SessionId, AccessLevel, TimeCreated, ExpiryTime) Values ({}, \'{}\', {}, {})",
