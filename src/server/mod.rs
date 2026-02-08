@@ -2,7 +2,7 @@ use std::{error::Error, fmt::Display, string::FromUtf8Error};
 
 use worker::*;
 
-use crate::server::auth_token::{AuthToken, AuthenticationErrors};
+use crate::server::auth_token::AuthToken;
 
 mod auth_token;
 
@@ -59,25 +59,31 @@ impl Display for PasswordFormatErrors {
     }
 }
 impl Error for PasswordFormatErrors {}
+impl From<PasswordFormatErrors> for Result<worker::Response, worker::Error> {
+    fn from(value: PasswordFormatErrors) -> Self {
+        return Ok(Response::error(value.to_string(), 401).expect("401 is in the 400-599 range"));
+    }
+}
 
 pub async fn api(req: Request, env: Env, _context: Context) -> Result<Response> {
     let db = env.d1("worker_test")?;
-    let password: ExpectedPasswordFormat = req.url()?.query().try_into().unwrap();
+    let password: ExpectedPasswordFormat = match req.url()?.query().try_into() {
+        Ok(password) => password,
+        Err(err) => return err.into(),
+    };
 
     console_log!("{:?}", password);
 
     let x = match auth_token::get_auth_token(&password.password, &db).await {
         Ok(token) => token,
-        Err(err) => match err {
-            AuthenticationErrors::IncorrectPassword => return Response::ok(err.to_string()),
-            AuthenticationErrors::WorkerError(err) => return Err(err),
-        },
+        Err(err) => return err.into(),
     };
 
     x.add_to_database(&env.d1("worker_test").unwrap()).await?;
-    let fetched_token = AuthToken::get_token_from_database(x.id(), &db)
-        .await
-        .unwrap();
+    let fetched_token = match AuthToken::get_token_from_database(x.id(), &db).await {
+        Ok(token) => token,
+        Err(err) => return err.into(),
+    };
     assert_eq!(x, fetched_token.unwrap());
 
     return Response::ok(format!(

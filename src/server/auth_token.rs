@@ -121,6 +121,11 @@ impl TryFrom<AuthTokenSQLRepresentation> for AuthToken {
         });
     }
 }
+impl From<AuthTokenConversionErrs> for Result<worker::Response, worker::Error> {
+    fn from(value: AuthTokenConversionErrs) -> Self {
+        return Ok(Response::error(value.to_string(), 500).expect("500 is in the 400-599 range"));
+    }
+}
 
 #[derive(Debug)]
 pub enum AuthTokenFetchingErrors {
@@ -140,7 +145,6 @@ impl fmt::Display for AuthTokenFetchingErrors {
     }
 }
 impl Error for AuthenticationErrors {}
-
 impl From<worker::Error> for AuthTokenFetchingErrors {
     fn from(err: worker::Error) -> AuthTokenFetchingErrors {
         return AuthTokenFetchingErrors::WorkerError(err);
@@ -149,6 +153,18 @@ impl From<worker::Error> for AuthTokenFetchingErrors {
 impl From<AuthTokenConversionErrs> for AuthTokenFetchingErrors {
     fn from(err: AuthTokenConversionErrs) -> AuthTokenFetchingErrors {
         return AuthTokenFetchingErrors::TokenConversionError(err);
+    }
+}
+impl From<AuthTokenFetchingErrors> for Result<worker::Response, worker::Error> {
+    fn from(value: AuthTokenFetchingErrors) -> Self {
+        match value {
+            AuthTokenFetchingErrors::WorkerError(err) => return Err(err),
+            _ => {
+                return Ok(
+                    Response::error(value.to_string(), 500).expect("500 is in the 400-599 range")
+                )
+            }
+        }
     }
 }
 
@@ -193,6 +209,18 @@ impl Error for AuthTokenFetchingErrors {}
 impl From<worker::Error> for AuthenticationErrors {
     fn from(err: worker::Error) -> AuthenticationErrors {
         return AuthenticationErrors::WorkerError(err);
+    }
+}
+impl From<AuthenticationErrors> for Result<worker::Response, worker::Error> {
+    fn from(value: AuthenticationErrors) -> Self {
+        match value {
+            AuthenticationErrors::WorkerError(err) => return Err(err),
+            AuthenticationErrors::IncorrectPassword => {
+                return Ok(
+                    Response::error(value.to_string(), 500).expect("500 is in the 400-599 range")
+                )
+            }
+        }
     }
 }
 
