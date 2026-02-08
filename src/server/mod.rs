@@ -22,10 +22,6 @@ impl From<FromUtf8Error> for PasswordFormatErrors {
         return PasswordFormatErrors::BadEncoding;
     }
 }
-#[expect(
-    clippy::manual_let_else,
-    reason = "It makes the code hard to read here"
-)]
 impl TryFrom<Option<&str>> for ExpectedPasswordFormat {
     type Error = PasswordFormatErrors;
     fn try_from(value: Option<&str>) -> std::result::Result<Self, Self::Error> {

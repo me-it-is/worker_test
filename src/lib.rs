@@ -35,6 +35,7 @@
 #![allow(
     clippy::wildcard_imports,
     clippy::needless_return,
+    clippy::manual_let_else,
     reason = "I like them better"
 )]
 
