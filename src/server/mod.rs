@@ -2,7 +2,10 @@ use std::{error::Error, fmt::Display, string::FromUtf8Error};
 
 use worker::*;
 
-use crate::server::auth_token::{AuthToken, AuthTokenSQLRepresentation};
+use crate::server::{
+    auth_token::{AuthToken, AuthTokenSQLRepresentation},
+    student_record::StudentRecord,
+};
 
 mod auth_token;
 mod student_record;
@@ -65,6 +68,7 @@ impl From<PasswordFormatErrors> for Result<worker::Response, worker::Error> {
 pub async fn api(req: Request, env: Env, _context: Context) -> Result<Response> {
     return match req.url()?.path() {
         "/api/getAuthToken" => create_auth_token(req, env).await,
+        "/api/studentRecord" => student_record(req, env).await,
         _ => Ok(Response::error("endpoint not found", 404).expect("404 is in the 400-599 range")),
     };
 }
@@ -82,4 +86,14 @@ async fn create_auth_token(req: Request, env: Env) -> Result<Response> {
     };
 
     return Response::from_json::<AuthTokenSQLRepresentation>(&token.into());
+}
+
+async fn student_record(req: Request, env: Env) -> Result<Response> {
+    let db = env.d1("worker_test")?;
+    let musturd = StudentRecord::get_from_database(3378240304156, &db)
+        .await
+        .unwrap()
+        .unwrap();
+
+    return Response::ok(musturd.to_string());
 }

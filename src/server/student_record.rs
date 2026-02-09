@@ -2,6 +2,7 @@ use std::fmt::Display;
 
 use worker::{query, D1Database};
 
+#[derive(Debug)]
 pub enum StudentRecordFetchingErrors {
     WorkerError(worker::Error),
     MultipleStudentRecords,
@@ -13,7 +14,7 @@ impl From<worker::Error> for StudentRecordFetchingErrors {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-struct StudentRecord {
+pub struct StudentRecord {
     school_id: i64,
     name: String,
 }
