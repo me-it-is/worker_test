@@ -5,6 +5,7 @@ use worker::*;
 use crate::server::auth_token::{AuthToken, AuthTokenSQLRepresentation};
 
 mod auth_token;
+mod student_record;
 
 #[derive(Clone, Debug, serde::Deserialize)]
 struct ExpectedPasswordFormat {

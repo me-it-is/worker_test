@@ -1,0 +1,81 @@
+use worker::{query, D1Database};
+
+pub enum StudentRecordFetchingErrors {
+    WorkerError(worker::Error),
+    MultipleStudentRecords,
+}
+impl From<worker::Error> for StudentRecordFetchingErrors {
+    fn from(value: worker::Error) -> Self {
+        return StudentRecordFetchingErrors::WorkerError(value);
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct StudentRecord {
+    school_id: i64,
+    name: String,
+}
+impl StudentRecord {
+    pub async fn add_to_database(
+        &self,
+        db: &D1Database,
+    ) -> Result<(), StudentRecordFetchingErrors> {
+        query!(
+            db,
+            format!(
+                "INSERT INTO Students (SchoolId, Name) Values ({}, {})",
+                self.school_id, self.name
+            )
+        )
+        .run()
+        .await?;
+
+        return Ok(());
+    }
+
+    pub async fn get_from_database(
+        school_id: i64,
+        db: &D1Database,
+    ) -> Result<Option<StudentRecord>, StudentRecordFetchingErrors> {
+        let query_result: Vec<StudentRecordSQLRepresentation> =
+            query!(db, "SELECT * FROM Students WHERE SchoolId=?1", school_id)?
+                .run()
+                .await?
+                .results()?;
+
+        if query_result.len() > 1 {
+            return Err(StudentRecordFetchingErrors::MultipleStudentRecords);
+        } else if query_result.is_empty() {
+            return Ok(None);
+        }
+
+        return Ok(Some(query_result[0].clone().into()));
+    }
+}
+impl From<StudentRecordSQLRepresentation> for StudentRecord {
+    fn from(value: StudentRecordSQLRepresentation) -> Self {
+        return StudentRecord {
+            school_id: value.SchoolId,
+            name: value.Name,
+        };
+    }
+}
+
+#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[expect(
+    nonstandard_style,
+    reason = "The names must match the names of the columns in the SQL database"
+)]
+struct StudentRecordSQLRepresentation {
+    SchoolId: i64,
+    Name: String,
+}
+impl StudentRecordSQLRepresentation {}
+impl From<StudentRecord> for StudentRecordSQLRepresentation {
+    fn from(value: StudentRecord) -> Self {
+        return StudentRecordSQLRepresentation {
+            SchoolId: value.school_id,
+            Name: value.name,
+        };
+    }
+}
