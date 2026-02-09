@@ -37,7 +37,7 @@ impl StudentRecord {
         query!(
             db,
             format!(
-                "INSERT INTO Students (SchoolId, Name) Values ({}, {})",
+                "INSERT INTO Students (SchoolId, Name) Values ({}, \'{}\')",
                 self.school_id, self.name
             )
         )
