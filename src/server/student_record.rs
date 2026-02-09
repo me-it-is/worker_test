@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-use worker::{query, D1Database};
+use worker::{query, D1Database, Response};
 
 #[derive(Debug)]
 pub enum StudentRecordFetchingErrors {
@@ -10,6 +10,17 @@ pub enum StudentRecordFetchingErrors {
 impl From<worker::Error> for StudentRecordFetchingErrors {
     fn from(value: worker::Error) -> Self {
         return StudentRecordFetchingErrors::WorkerError(value);
+    }
+}
+impl From<StudentRecordFetchingErrors> for Result<worker::Response, worker::Error> {
+    fn from(value: StudentRecordFetchingErrors) -> Self {
+        match value {
+            StudentRecordFetchingErrors::WorkerError(err) => return Err(err),
+            StudentRecordFetchingErrors::MultipleStudentRecords => {
+                return Ok(Response::error("Multiple students with the same id", 500)
+                    .expect("500 is in the 400-599 range"))
+            }
+        }
     }
 }
 
