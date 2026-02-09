@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use worker::{query, D1Database};
 
 pub enum StudentRecordFetchingErrors {
@@ -58,6 +60,11 @@ impl From<StudentRecordSQLRepresentation> for StudentRecord {
             school_id: value.SchoolId,
             name: value.Name,
         };
+    }
+}
+impl Display for StudentRecord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        return write!(f, "School id: {}, Name: {}", self.school_id, self.name);
     }
 }
 
