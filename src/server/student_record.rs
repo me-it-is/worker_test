@@ -30,6 +30,12 @@ pub struct StudentRecord {
     name: String,
 }
 impl StudentRecord {
+    pub fn school_id(&self) -> i64 {
+        return self.school_id;
+    }
+    pub fn new(school_id: i64, name: String) -> Self {
+        StudentRecord { school_id, name }
+    }
     pub async fn add_to_database(
         &self,
         db: &D1Database,
