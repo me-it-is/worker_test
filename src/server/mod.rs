@@ -93,9 +93,9 @@ async fn create_auth_token(req: Request, env: Env) -> Result<Response> {
 
 async fn student_record(req: Request, env: Env) -> Result<Response, StudentRecordFetchingErrors> {
     let db = env.d1("worker_test")?;
-    let student_id: i64 = rand::random();
+    let student_id: i32 = rand::random();
     let record = StudentRecord::new(
-        student_id,
+        student_id as i64,
         "This is conner\'); DROP TABLE Students; CREATE TABLE IF NOT EXISTS Students (SchoolId INTEGER PRIMARY KEY, Name TEXT); INSERT INTO Students (SchoolId, Name) VALUES (1, \'".to_string(),
     );
     record.add_to_database(&db).await?;
