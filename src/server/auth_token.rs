@@ -70,11 +70,11 @@ impl AuthToken {
 
     pub async fn add_to_database(&self, db: &D1Database) -> Result<()> {
         query!(db,
-        format!("INSERT INTO SessionKeys (SessionId, AccessLevel, TimeCreated, ExpiryTime) Values ({}, \'{}\', {}, {})",
+        "INSERT INTO SessionKeys (SessionId, AccessLevel, TimeCreated, ExpiryTime) Values (?1, ?2, ?3, ?4)",
         self.id,
         self.access_level.to_string(),
         self.time_created.as_second(),
-        self.expiry_time.as_second()))
+        self.expiry_time.as_second())?
         .run().await?;
 
         return Ok(());
