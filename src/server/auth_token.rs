@@ -30,25 +30,12 @@ impl From<AuthToken> for AuthTokenSQLRepresentation {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AuthToken {
-    id: i64,
-    access_level: AccessLevel,
-    time_created: Timestamp,
-    expiry_time: Timestamp,
+    pub id: i64,
+    pub access_level: AccessLevel,
+    pub time_created: Timestamp,
+    pub expiry_time: Timestamp,
 }
 impl AuthToken {
-    pub fn id(&self) -> i64 {
-        return self.id;
-    }
-    pub fn access_level(&self) -> AccessLevel {
-        return self.access_level;
-    }
-    pub fn time_created(&self) -> Timestamp {
-        return self.time_created;
-    }
-    pub fn expiry_time(&self) -> Timestamp {
-        return self.expiry_time;
-    }
-
     pub async fn verify(&self, db: &D1Database) -> Result<bool, AuthTokenFetchingErrors> {
         if self.time_created < Timestamp::now() || self.expiry_time > Timestamp::now() {
             let token_from_db = AuthToken::get_token_from_database(self.id, db).await?;

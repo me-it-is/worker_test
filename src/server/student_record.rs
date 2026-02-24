@@ -26,13 +26,10 @@ impl From<StudentRecordFetchingErrors> for Result<worker::Response, worker::Erro
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StudentRecord {
-    school_id: i64,
-    name: String,
+    pub school_id: i64,
+    pub name: String,
 }
 impl StudentRecord {
-    pub fn school_id(&self) -> i64 {
-        return self.school_id;
-    }
     pub fn new(school_id: i64, name: String) -> Self {
         StudentRecord { school_id, name }
     }

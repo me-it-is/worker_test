@@ -46,7 +46,7 @@ async fn student_record(req: Request, env: Env) -> Result<Response, StudentRecor
         "This is conner\'); DROP TABLE Students; CREATE TABLE IF NOT EXISTS Students (SchoolId INTEGER PRIMARY KEY, Name TEXT); INSERT INTO Students (SchoolId, Name) VALUES (1, \'".to_string(),
     );
     record.add_to_database(&db).await?;
-    let musturd = StudentRecord::get_from_database(record.school_id(), &db)
+    let musturd = StudentRecord::get_from_database(record.school_id, &db)
         .await?
         .unwrap();
 
