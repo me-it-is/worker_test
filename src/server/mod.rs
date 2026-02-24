@@ -88,6 +88,8 @@ async fn create_auth_token(req: Request, env: Env) -> Result<Response> {
         Err(err) => return err.into(),
     };
 
+    token.add_to_database(&db).await?;
+
     return Response::from_json::<AuthTokenSQLRepresentation>(&token.into());
 }
 
