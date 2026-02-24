@@ -42,11 +42,10 @@ impl StudentRecord {
     ) -> Result<(), StudentRecordFetchingErrors> {
         query!(
             db,
-            format!(
-                "INSERT INTO Students (SchoolId, Name) Values ({}, \'{}\')",
-                self.school_id, self.name
-            )
-        )
+            "INSERT INTO Students (SchoolId, Name) Values (?1, ?2)",
+            self.school_id,
+            self.name
+        )?
         .run()
         .await?;
 
